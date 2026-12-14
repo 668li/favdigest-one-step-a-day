@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FavDigest — One Step a Day</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#1c1e26;line-height:1.55}
+  header{background:#232946;color:#fff;padding:28px 20px;text-align:center}
+  header h1{font-size:30px;letter-spacing:.5px}
+  header p{opacity:.85;margin-top:6px;font-size:15px}
+  main{max-width:760px;margin:24px auto;padding:0 16px 48px}
+  .card{background:#fff;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px rgba(20,24,60,.07)}
+  .card h2{font-size:17px;margin-bottom:10px}
+  .stats{display:flex;gap:12px;text-align:center}
+  .stats div{flex:1;background:#eef0ff;border-radius:10px;padding:12px 4px}
+  .stats b{display:block;font-size:24px;color:#3b3f8f}
+  .stats span{font-size:12px;color:#555}
+  textarea{width:100%;min-height:96px;border:1px solid #d5d8e8;border-radius:10px;padding:10px;font:inherit;font-size:14px;resize:vertical}
+  input[type=text],input[type=password]{width:100%;border:1px solid #d5d8e8;border-radius:10px;padding:10px;font:inherit;font-size:14px;margin-bottom:8px}
+  button{background:#4a4fd8;color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-size:14px;cursor:pointer}
+  button:hover{background:#3b3fb8}
+  button:disabled{opacity:.45;cursor:default}
+  button.ghost{background:#eef0ff;color:#3b3f8f}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  #today{border:2px solid #4a4fd8}
+  #todayTitle{font-size:20px;font-weight:700;margin:6px 0}
+  #todayMeta{color:#666;font-size:13px}
+  .step{background:#fff8e6;border-left:4px solid #f5b301;border-radius:8px;padding:14px 16px;margin-top:14px;font-size:14px}
+  .step .big{font-size:16px;font-weight:600;margin:4px 0 8px}
+  .step ul{margin:6px 0 6px 18px}
+  .step li{border:0;padding:2px 0;display:list-item;font-size:14px}
+  .keypoints{background:#eef7ee;border-left:4px solid #3d9970;border-radius:8px;padding:12px 14px;margin-top:12px;font-size:14px}
+  .keypoints li{border:0;padding:2px 0;display:list-item;font-size:14px;margin-left:18px}
+  .plan{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .plan div{flex:1;min-width:92px;background:#f2f3fc;border-radius:10px;padding:10px;font-size:12px}
+  .plan b{display:block;color:#3b3f8f;font-size:12px;margin-bottom:4px}
+  .plan .empty-day{color:#9aa0b4}
+  ul.pile{list-style:none}
+  ul.pile li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #eef0f6;font-size:14px}
+  li .tag{font-size:11px;background:#eef0ff;color:#3b3f8f;border-radius:20px;padding:2px 9px;white-space:nowrap;height:fit-content}
+  li.done{color:#9aa0b4;text-decoration:line-through}
+  .empty{color:#8a90a6;font-size:14px}
+  .hint{font-size:13px;color:#666;margin:8px 0}
+  footer{text-align:center;color:#8a90a6;font-size:12px;padding-bottom:30px}
+  a{color:#4a4fd8}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 FavDigest</h1>
+  <p>One Step a Day — turn your saved pile into <b>one small action</b> today.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="stats">
+      <div><b id="sTotal">0</b><span>saved</span></div>
+      <div><b id="sDone">0</b><span>steps done</span></div>
+      <div><b id="sLeft">0</b><span>still waiting</span></div>
+      <div><b id="sStreak">0</b><span>day streak</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="today">
+    <h2>🎯 Today's one step</h2>
+    <div id="todayBody"><p class="empty">Add some favorites below, then draw today's one.</p></div>
+    <div class="row">
+      <button id="drawBtn">Draw today's one</button>
+      <button id="doneBtn" class="ghost" disabled>✓ Step done</button>
+      <button id="skipBtn" class="ghost" disabled>Not today, draw another</button>
+      <button id="aiBtn" class="ghost" disabled>✨ Sharpen step with AI</button>
+    </div>
+    <div id="reflectBox" style="display:none;margin-top:14px">
+      <input type="text" id="reflect" placeholder="One line: what did you actually do / learn?">
+      <button id="reflectBtn">Save &amp; finish today</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🗓 Your next 7 days</h2>
+    <p class="hint">Oldest saves first — they've waited longest. One step per day, no guilt backlog.</p>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <section class="card">
+    <h2>➕ Add favorites</h2>
+    <input type="text" id="oneTitle" placeholder="One title (e.g. How spaced repetition works)">
+    <input type="text" id="oneUrl" placeholder="Link (optional)">
+    <button id="addOneBtn">Add one</button>
+    <p class="hint" style="margin-top:16px">…or paste a whole list, one per line. Format: <code>Title | https://link</code> (link optional), exported from Bilibili / Douyin / YouTube / your browser:</p>
+    <textarea id="bulk" placeholder="Verilog timing basics | https://example.com/verilog&#10;How LDO regulators work&#10;Prompt engineering patterns"></textarea>
+    <div class="row">
+      <button id="addBulkBtn">Import list</button>
+      <button id="demoBtn" class="ghost">Load demo data (915 → sample)</button>
+    </div>
+    <p class="hint" style="margin-top:16px">📄 Or paste the full text of one saved article — FavDigest extracts its key points and builds today's step from them:</p>
+    <input type="text" id="artTitle" placeholder="Article title">
+    <textarea id="artText" placeholder="Paste article text here (a few paragraphs is enough)…"></textarea>
+    <div class="row"><button id="addArtBtn">Add article &amp; extract key points</button></div>
+  </section>
+
+  <section class="card">
+    <h2>✨ AI boost (optional, bring your own key)</h2>
+    <p class="hint">Steps work fully offline. If you add an OpenAI-compatible API key, “Sharpen step with AI” rewrites today's step using an open model on <b>Nebius Token Factory</b>. Your key stays in this browser and is sent only to the endpoint below.</p>
+    <input type="text" id="aiBase" value="https://api.tokenfactory.nebius.com/v1">
+    <input type="text" id="aiModel" value="moonshotai/Kimi-K2.6">
+    <input type="password" id="aiKey" placeholder="API key (stored locally only)">
+    <button id="aiSaveBtn" class="ghost">Save AI settings</button>
+    <span class="hint" id="aiStatus"></span>
+  </section>
+
+  <section class="card">
+    <h2>🗂 Your pile</h2>
+    <ul class="pile" id="list"></ul>
+    <p class="empty" id="listEmpty">Nothing here yet.</p>
+  </section>
+</main>
+<footer>FavDigest — One Step a Day · Merry Shipmas build · your data never leaves this browser (localStorage)</footer>
+
+<script>
+const KEY = "favdigest-one-step-v1";
+let state = JSON.parse(localStorage.getItem(KEY) || '{"items":[],"todayId":null,"todayDate":null,"streak":0,"lastDoneDate":null,"ai":{}}');
+const $ = id => document.getElementById(id);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+function addItems(list){
+  let n = 0;
+  for (const it of list){
+    const title = (it.title || "").trim();
+    if (!title) continue;
+    if (state.items.some(i => i.title === title)) continue;
+    state.items.push({id: Date.now() + Math.random(), title, url: (it.url||"").trim(),
+      keypoints: it.keypoints || null, done:false, addedAt: todayStr(), reflection:null});
+    n++;
+  }
+  return n;
+}
+function pending(){ return state.items.filter(i => !i.done); }
+function queue(){ return pending().slice().sort((a,b) => a.addedAt < b.addedAt ? -1 : a.addedAt > b.addedAt ? 1 : a.id - b.id); }
+
+/* ---------- extractive key points (runs fully in-browser) ---------- */
+function extractKeypoints(text, maxPoints = 3){
+  const sentences = text.replace(/\s+/g, " ").match(/[^.!?。！？]+[.!?。！？]+/g) || [];
+  const clean = sentences.map(s => s.trim()).filter(s => s.length >= 30 && s.length <= 280);
+  if (!clean.length) return [];
+  const freq = {};
+  const words = text.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [];
+  const stop = new Set("the and for that with this from are was were has have had not but you your can all any one two more most other some such only over also into than then them they what when where which while about would there their these those been being will".split(" "));
+  for (const w of words) if (!stop.has(w)) freq[w] = (freq[w] || 0) + 1;
+  const scored = clean.map((s, idx) => {
+    const ws = s.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [];
+    let score = ws.reduce((acc, w) => acc + (freq[w] || 0), 0) / Math.max(ws.length, 1);
+    if (idx < 3) score *= 1.3;                       // lead sentences carry the thesis
+    if (/\d/.test(s)) score *= 1.15;                 // numbers usually matter
+    return {s, idx, score};
+  });
+  return scored.sort((a,b) => b.score - a.score).slice(0, maxPoints)
+               .sort((a,b) => a.idx - b.idx).map(x => x.s);
+}
+
+/* ---------- step engine ---------- */
+function classify(title){
+  const t = title.toLowerCase();
+  if (/(tutorial|how to|guide|step.by.step|walkthrough|教程|入门|实操)/.test(t)) return "tutorial";
+  if (/(tool|app|library|framework|sdk|api|工具|软件)/.test(t)) return "tool";
+  if (/(video|talk|lecture|course|视频|课程|讲座)/.test(t)) return "video";
+  if (/(paper|research|study|论文|研究)/.test(t)) return "paper";
+  return "concept";
+}
+function makeStep(item){
+  const kind = classify(item.title);
+  const kp = item.keypoints && item.keypoints.length ? item.keypoints : null;
+  const templates = {
+    tutorial: {mins: 25,
+      action: `Follow just the first section of “${item.title}” hands-on — stop at the first thing that runs, works, or clicks.`,
+      doneWhen: "You have one small working result (a command that ran, a circuit that simulated, a page that rendered), not just notes."},
+    tool: {mins: 15,
+      action: `Install or open the tool from “${item.title}” and run its smallest example end-to-end.`,
+      doneWhen: "The example ran on your machine and you can say in one sentence what this tool replaces in your current workflow."},
+    video: {mins: 20,
+      action: `Watch “${item.title}” at 1.5× with a notebook open; pause only to write down claims you could test.`,
+      doneWhen: "You have 3 testable claims written down, and you picked the cheapest one to try tomorrow."},
+    paper: {mins: 20,
+      action: `Read only the abstract, figures, and conclusion of “${item.title}” — skip the middle for today.`,
+      doneWhen: "You can state the problem, the trick, and the headline number in your own words, without looking."},
+    concept: {mins: 10,
+      action: `Open “${item.title}”, find the single most useful idea, and write: “Tomorrow I will use this to ___.”`,
+      doneWhen: "The sentence is written and the small thing is scheduled within 24 hours."}
+  };
+  const base = templates[kind];
+  const step = {kind, mins: base.mins, action: base.action, doneWhen: base.doneWhen, keypoints: kp};
+  if (kp){
+    step.action = `Read the key points below from “${item.title}”, pick the one that changes how you'd do something this week, and do the smallest version of it today.`;
+    step.doneWhen = "You acted on one key point (not just read it) and can point to the result.";
+  }
+  return step;
+}
+
+/* ---------- actions ---------- */
+function draw(){
+  const pool = queue();
+  if (!pool.length){ alert("Nothing left — pile cleared! 🎉"); return; }
+  const windowSize = Math.min(pool.length, Math.max(3, Math.ceil(pool.length * 0.2)));
+  const pick = pool[Math.floor(Math.random() * windowSize)];
+  state.todayId = pick.id; state.todayDate = todayStr(); save();
+}
+function markDone(reflection){
+  const item = state.items.find(i => i.id === state.todayId);
+  if (!item) return;
+  item.done = true; item.doneAt = todayStr(); item.reflection = reflection || null;
+  const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0,10);
+  if (state.lastDoneDate !== todayStr())
+    state.streak = (state.lastDoneDate === yesterday) ? state.streak + 1 : 1;
+  state.lastDoneDate = todayStr();
+  state.todayId = null; save();
+}
+
+async function sharpenWithAI(){
+  const item = state.items.find(i => i.id === state.todayId);
+  const ai = state.ai || {};
+  if (!item) return;
+  if (!ai.key){ alert("Add your API key in the AI boost section first."); return; }
+  const btn = $("aiBtn"); btn.disabled = true; btn.textContent = "✨ Thinking…";
+  try {
+    const step = makeStep(item);
+    const res = await fetch((ai.base || "https://api.tokenfactory.nebius.com/v1").replace(/\/$/,"") + "/chat/completions", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + ai.key},
+      body: JSON.stringify({
+        model: ai.model || "moonshotai/Kimi-K2.6",
+        messages: [
+          {role: "system", content: "You turn a saved article into ONE concrete action step for today. Reply with exactly two lines: 'Step: <one specific action, under 40 words>' and 'Done when: <observable finish line, under 25 words>'. No preamble."},
+          {role: "user", content: `Saved item: ${item.title}\nCurrent generic step: ${step.action}` +
+            (step.keypoints ? `\nKey points:\n- ${step.keypoints.join("\n- ")}` : "")}
+        ],
+        temperature: 0.4, max_tokens: 200
+      })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const text = data.choices[0].message.content.trim();
+    item.aiStep = text; save();
+  } catch (e) {
+    alert("AI sharpen failed (" + e.message + "). The offline step still works.");
+  } finally {
+    btn.disabled = false; btn.textContent = "✨ Sharpen step with AI";
+  }
+}
+
+/* ---------- render ---------- */
+function render(){
+  const total = state.items.length, done = state.items.filter(i=>i.done).length;
+  $("sTotal").textContent = total; $("sDone").textContent = done;
+  $("sLeft").textContent = total - done; $("sStreak").textContent = state.streak;
+
+  const item = state.items.find(i => i.id === state.todayId && !i.done);
+  if (item){
+    const step = makeStep(item);
+    const link = item.url ? ` · <a href="${esc(item.url)}" target="_blank" rel="noopener">open original ↗</a>` : "";
+    let html = `<div id="todayTitle">${esc(item.title)}</div>` +
+      `<div id="todayMeta">Saved ${item.addedAt} · 1 of ${total - done} still waiting${link}</div>`;
+    if (step.keypoints)
+      html += `<div class="keypoints"><b>Key points extracted from the article:</b><ul>` +
+        step.keypoints.map(k => `<li>${esc(k)}</li>`).join("") + `</ul></div>`;
+    if (item.aiStep)
+      html += `<div class="step"><b>✨ Today's step (AI-sharpened, open model):</b><div class="big">${esc(item.aiStep).replace(/\n/g,"<br>")}</div></div>`;
+    else
+      html += `<div class="step"><b>Today's step · ~${step.mins} min · ${step.kind}</b>` +
+        `<div class="big">${esc(step.action)}</div>` +
+        `<div><b>Done when:</b> ${esc(step.doneWhen)}</div></div>`;
+    $("todayBody").innerHTML = html;
+    $("doneBtn").disabled = false; $("skipBtn").disabled = false; $("aiBtn").disabled = false;
+  } else {
+    $("todayBody").innerHTML = total
+      ? `<p class="empty">${total - done} favorites are still waiting. Draw one — just one.</p>`
+      : `<p class="empty">Add some favorites below, then draw today's one.</p>`;
+    $("doneBtn").disabled = true; $("skipBtn").disabled = true; $("aiBtn").disabled = true;
+    $("reflectBox").style.display = "none";
+  }
+
+  // 7-day plan: queue order, today first
+  const q = queue();
+  const plan = $("plan"); plan.innerHTML = "";
+  for (let d = 0; d < 7; d++){
+    const date = new Date(Date.now() + d * 864e5);
+    const label = d === 0 ? "Today" : date.toLocaleDateString("en-US", {weekday:"short"}) + " " + (date.getMonth()+1) + "/" + date.getDate();
+    const it = d === 0 && item ? item : q[d === 0 ? 0 : d - (item ? 0 : 0)] || null;
+    const planned = d === 0 ? (item || q[0]) : q.filter(x => !item || x.id !== item.id)[d - 1];
+    const div = document.createElement("div");
+    div.innerHTML = `<b>${label}</b>` + (planned ? esc(planned.title) : `<span class="empty-day">— pile cleared —</span>`);
+    plan.appendChild(div);
+  }
+
+  const list = $("list"); list.innerHTML = "";
+  $("listEmpty").style.display = total ? "none" : "block";
+  for (const i of [...state.items].reverse().slice(0, 50)){
+    const li = document.createElement("li");
+    if (i.done) li.className = "done";
+    const tag = i.done ? "step done ✓" : (i.keypoints ? "article · key points ✓" : "waiting");
+    li.innerHTML = `<span></span><span class="tag">${tag}</span>`;
+    li.firstChild.textContent = i.title + (i.reflection ? " — “" + i.reflection + "”" : "");
+    list.appendChild(li);
+  }
+}
+
+/* ---------- wiring ---------- */
+$("addOneBtn").onclick = () => {
+  if (addItems([{title: $("oneTitle").value, url: $("oneUrl").value}])){
+    $("oneTitle").value = ""; $("oneUrl").value = ""; save();
+  }
+};
+$("addBulkBtn").onclick = () => {
+  const lines = $("bulk").value.split("\n").map(line => {
+    const [title, url] = line.split("|").map(s => (s || "").trim());
+    return {title, url};
+  });
+  const n = addItems(lines); $("bulk").value = ""; save();
+  if (n) alert(`Imported ${n} favorites.`);
+};
+$("addArtBtn").onclick = () => {
+  const title = $("artTitle").value.trim() || "Untitled article";
+  const kp = extractKeypoints($("artText").value);
+  if (addItems([{title, keypoints: kp}])){
+    $("artTitle").value = ""; $("artText").value = ""; save();
+    alert(kp.length ? `Added with ${kp.length} key points extracted.` : "Added (text too short to extract key points).");
+  }
+};
+$("demoBtn").onclick = () => {
+  addItems([
+    {title: "Verilog timing basics — setup & hold"},
+    {title: "How an LDO regulator actually works"},
+    {title: "Spaced repetition, explained with data"},
+    {title: "Prompt patterns for coding agents"},
+    {title: "ESP32 deep-sleep power budget tutorial"},
+    {title: "Reading a datasheet without drowning"},
+    {title: "Git rebase without fear — a step by step guide"},
+    {title: "The Feynman technique in 10 minutes (video)"}
+  ]);
+  save();
+};
+$("drawBtn").onclick = draw;
+$("skipBtn").onclick = draw;
+$("doneBtn").onclick = () => { $("reflectBox").style.display = "block"; $("reflect").focus(); };
+$("reflectBtn").onclick = () => { markDone($("reflect").value.trim()); $("reflect").value = ""; };
+$("aiBtn").onclick = sharpenWithAI;
+$("aiSaveBtn").onclick = () => {
+  state.ai = {base: $("aiBase").value.trim(), model: $("aiModel").value.trim(), key: $("aiKey").value.trim()};
+  localStorage.setItem(KEY, JSON.stringify(state));
+  $("aiStatus").textContent = state.ai.key ? "Saved ✓" : "Saved (no key yet)";
+};
+if (state.ai){
+  if (state.ai.base) $("aiBase").value = state.ai.base;
+  if (state.ai.model) $("aiModel").value = state.ai.model;
+  if (state.ai.key){ $("aiKey").value = state.ai.key; $("aiStatus").textContent = "Saved ✓"; }
+}
+render();
+</script>
+</body>
+</html>
