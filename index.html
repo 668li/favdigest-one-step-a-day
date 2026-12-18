@@ -67,6 +67,7 @@
     <div id="todayBody"><p class="empty">Add some favorites below, then draw today's one.</p></div>
     <div class="row">
       <button id="drawBtn">Draw today's one</button>
+      <button id="extraBtn" class="ghost" style="display:none">Do one extra step anyway</button>
       <button id="doneBtn" class="ghost" disabled>✓ Step done</button>
       <button id="skipBtn" class="ghost" disabled>Not today, draw another</button>
       <button id="aiBtn" class="ghost" disabled>✨ Sharpen step with AI</button>
@@ -261,6 +262,9 @@ function render(){
   $("sLeft").textContent = total - done; $("sStreak").textContent = state.streak;
 
   const item = state.items.find(i => i.id === state.todayId && !i.done);
+  const doneToday = !item && state.lastDoneDate === todayStr();
+  $("drawBtn").style.display = doneToday ? "none" : "";
+  $("extraBtn").style.display = doneToday && queue().length ? "" : "none";
   if (item){
     const step = makeStep(item);
     const link = item.url ? ` · <a href="${esc(item.url)}" target="_blank" rel="noopener">open original ↗</a>` : "";
@@ -277,6 +281,18 @@ function render(){
         `<div><b>Done when:</b> ${esc(step.doneWhen)}</div></div>`;
     $("todayBody").innerHTML = html;
     $("doneBtn").disabled = false; $("skipBtn").disabled = false; $("aiBtn").disabled = false;
+  } else if (doneToday) {
+    // Feedback (@plucky-koala, @shagun): finishing today's step should close
+    // the day, not immediately deal another card. Extra step stays optional.
+    const next = queue()[0];
+    $("todayBody").innerHTML =
+      `<div id="todayTitle">✅ Done for today — come back tomorrow</div>` +
+      `<div id="todayMeta">One step a day is the whole point. Streak: ${state.streak} day${state.streak === 1 ? "" : "s"}.</div>` +
+      (next
+        ? `<div class="step"><b>Tomorrow's one:</b><div class="big">${esc(next.title)}</div><div>No need to start it now — it'll be here.</div></div>`
+        : `<p class="empty">Pile cleared — nothing waiting. 🎉</p>`);
+    $("doneBtn").disabled = true; $("skipBtn").disabled = true; $("aiBtn").disabled = true;
+    $("reflectBox").style.display = "none";
   } else {
     $("todayBody").innerHTML = total
       ? `<p class="empty">${total - done} favorites are still waiting. Draw one — just one.</p>`
@@ -287,14 +303,17 @@ function render(){
 
   // 7-day plan: today's pick first, then the rest of the queue — each item once
   const rest = queue().filter(x => !item || x.id !== item.id);
-  const plannedList = item ? [item, ...rest] : rest;
+  // After today's step is done, Today reads "done" and the queue starts tomorrow.
+  const plannedList = item ? [item, ...rest] : doneToday ? [null, ...rest] : rest;
   const plan = $("plan"); plan.innerHTML = "";
   for (let d = 0; d < 7; d++){
     const date = new Date(Date.now() + d * 864e5);
     const label = d === 0 ? "Today" : date.toLocaleDateString("en-US", {weekday:"short"}) + " " + (date.getMonth()+1) + "/" + date.getDate();
     const planned = plannedList[d] || null;
     const div = document.createElement("div");
-    div.innerHTML = `<b>${label}</b>` + (planned ? esc(planned.title) : `<span class="empty-day">— pile cleared —</span>`);
+    div.innerHTML = `<b>${label}</b>` + (planned ? esc(planned.title)
+      : doneToday && d === 0 ? `✓ done for today`
+      : `<span class="empty-day">— pile cleared —</span>`);
     plan.appendChild(div);
   }
 
@@ -346,6 +365,7 @@ $("demoBtn").onclick = () => {
   save();
 };
 $("drawBtn").onclick = draw;
+$("extraBtn").onclick = draw;
 $("skipBtn").onclick = draw;
 $("doneBtn").onclick = () => { $("reflectBox").style.display = "block"; $("reflect").focus(); };
 $("reflectBtn").onclick = () => { markDone($("reflect").value.trim()); $("reflect").value = ""; };
