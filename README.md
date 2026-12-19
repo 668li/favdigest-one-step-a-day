@@ -5,7 +5,7 @@ bookmarks into **one small action step a day** — so saving actually turns into
 instead of storage.
 
 - **Live demo:** https://668li.github.io/favdigest/one-step/
-- **Built for:** Merry Shipmas (Open build + Nebius + Luxor Agent Cloud power-ups)
+- **Built for:** Merry Shipmas — Open build track (Luxor Agent Cloud Power-Up selected; see integration status below)
 
 ## Who it's for
 
@@ -32,13 +32,16 @@ beats a perfect system you never open.
 4. **7-day plan**: your queue is laid out one step per day so you can see the pile
    shrinking.
 5. **Reflect & streak**: finishing a step asks for one line — what you actually did —
-   and keeps your day streak honest.
+   and keeps your day streak honest. Then it stops: a calm "Done for today — come
+   back tomorrow" state (added after tester feedback) instead of dealing another
+   card, with tomorrow's step previewed and an optional extra step.
 6. **Optional AI boost (bring your own key)**: paste an OpenAI-compatible API key and
-   "Sharpen step with AI" rewrites today's step using an open model on
-   [Nebius Token Factory](https://tokenfactory.nebius.com)
-   (`https://api.tokenfactory.nebius.com/v1`, default model `moonshotai/Kimi-K2.6`).
+   "Sharpen step with AI" rewrites today's step via an OpenAI-compatible endpoint
+   (preset to [Nebius Token Factory](https://tokenfactory.nebius.com),
+   `https://api.tokenfactory.nebius.com/v1`, default model `moonshotai/Kimi-K2.6`).
    The key is stored only in your browser's localStorage and sent only to that
-   endpoint. Everything else works fully offline.
+   endpoint. Everything else works fully offline. Note: this preset was not
+   live-tested with a real key during the event (see below).
 
 All data stays in your browser (localStorage). No account, no backend.
 
@@ -56,8 +59,8 @@ window:
 - **Links** on saved items and `Title | URL` bulk import
 - A **7-day plan** view of the queue
 - **Reflection lines** on completion, kept with the item
-- Optional **AI step-sharpening via Nebius Token Factory open models** (BYO key)
-- Luxor Agent Cloud sandbox deployment of the digest agent (in progress, see below)
+- Optional **AI step-sharpening** via an OpenAI-compatible endpoint preset to Nebius Token Factory (BYO key, not live-tested — see below)
+- A **daily-cap / Done-for-today state** shipped from tester feedback (v3)
 
 ## Run locally
 
@@ -70,10 +73,11 @@ python3 -m http.server 8000
 
 ## Power-up integration status
 
-- **Nebius (Run it on open models):** integrated as the optional AI boost above —
-  OpenAI-compatible Token Factory endpoint, open model, bring-your-own-key so the
-  demo never depends on a server secret.
-- **Luxor Agent Cloud (Give your agent a computer):** planned — run the daily digest
-  agent inside a Luxor Sandbox (microVM) via the `luxor-ai` Python SDK /
-  `luxor sandbox` CLI, exposing the preview port. Needs the builder's Luxor account
-  API key; tracked in the project ledger.
+- **Nebius:** not entered. The Nebius Power-Up was removed from this project on
+  Dec 18 because creating an API key required adding a payment method, which we
+  chose not to do. The in-app AI boost remains a bring-your-own-key preset for the
+  Token Factory endpoint; it was never live-tested with a real key, so we do not
+  claim a Nebius integration.
+- **Luxor Agent Cloud:** selected as a Power-Up, but not integrated — the Luxor
+  API key the event said would be sent never arrived, so no sandbox deployment
+  was made. The submitted build is the Open build entry above.
